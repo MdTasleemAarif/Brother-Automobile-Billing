@@ -417,25 +417,6 @@ function formatBillDate(date: Date) {
     .replace(",", "");
 }
 
-function formatPrintDateTime(date: Date) {
-  const parts = new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "2-digit",
-    month: "2-digit",
-    year: "2-digit",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).formatToParts(date);
-
-  const getPart = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value || "";
-
-  return `${getPart("day")}/${getPart("month")}/${getPart("year")}, ${getPart(
-    "hour"
-  )}:${getPart("minute")} ${getPart("dayPeriod").toUpperCase()}`;
-}
-
 function formatInsuranceAddress(bill: BillWithItems) {
   const mainParts = [
     bill.companyAddress,
@@ -965,13 +946,11 @@ export function BillPdf({
 
   const wordsStr = numberToWords(grand.grandTotal);
   const serviceStartSerial = parts.length + 1;
-  const printDateTime = formatPrintDateTime(new Date());
-
   return (
     <Document>
       <Page size="LETTER" style={s.page}>
         <View style={s.printHeader} fixed>
-          <Text style={s.printHeaderLeft}>{printDateTime}</Text>
+          <View style={s.printHeaderLeft} />
           <Text style={s.printHeaderCenter}>
             {printTitle} - Arixa Technologies
           </Text>
