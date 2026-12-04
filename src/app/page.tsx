@@ -1,26 +1,25 @@
-import { prisma } from "@/lib/prisma";
-import Link from "next/link";
+import { NavigationLink as Link } from "@/components/NavigationLink";
 import { BillsTable } from "@/components/BillsTable";
-import { createBillPdfShareToken } from "@/lib/shareTokens";
+import { redirect } from "next/navigation";
+import {
+  buildBillListHref,
+  parseBillListParams,
+} from "@/lib/billList";
+import { loadBillList } from "@/lib/billListData";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
-  const bills = await prisma.bill.findMany({
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      documentNumber: true,
-      documentType: true,
-      isLocked: true,
-      customerName: true,
-      customerPhone: true,
-      vehicleName: true,
-      vehicleNo: true,
-      serviceType: true,
-      date: true,
-    },
-  });
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const filters = parseBillListParams(await searchParams);
+  const snapshot = await loadBillList(filters);
+
+  if (filters.page !== snapshot.page.pagination.page) {
+    redirect(buildBillListHref({ ...filters, page: snapshot.page.pagination.page }));
+  }
 
   return (
     <div className="space-y-6">
@@ -47,31 +46,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {bills.length === 0 ? (
-        <div className="rounded-lg border border-[#87d8d8] bg-[#fffaf0] p-12 text-center shadow-sm">
-          <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-lg bg-[#d9f3f2] text-xl font-black text-[#0f9fa6]">
-            BA
-          </div>
-          <h2 className="text-xl font-black text-[#082342]">No bills yet</h2>
-          <p className="mt-2 text-sm font-medium text-[#35526f]">
-            Start with an Estimate, then convert it to Proforma and Tax Invoice.
-          </p>
-          <Link
-            href="/bills/new"
-            className="mt-6 inline-flex rounded-lg bg-[#082342] px-6 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#0f9fa6]"
-          >
-            Create First Bill
-          </Link>
-        </div>
-      ) : (
-        <BillsTable
-          bills={bills.map((b) => ({
-            ...b,
-            date: b.date.toISOString(),
-            shareToken: createBillPdfShareToken(b.id),
-          }))}
-        />
-      )}
+      <BillsTable initialSnapshot={snapshot} />
     </div>
   );
 }

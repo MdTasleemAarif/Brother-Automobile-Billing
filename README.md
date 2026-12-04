@@ -1,6 +1,6 @@
-# 🔧 Brothers Automobiles — Garage Billing System
+# 🔧 INDIAN CAR CARE — Garage Billing System
 
-A full-stack billing web application for **Brothers Automobiles** built with Next.js 15 (App Router), Tailwind CSS, PostgreSQL, and Prisma ORM. Generates pixel-perfect PDFs matching your existing Estimate, Proforma Invoice, and Tax Invoice formats.
+A full-stack billing web application for **INDIAN CAR CARE** built with Next.js 15 (App Router), Tailwind CSS, PostgreSQL, and Prisma ORM. Generates pixel-perfect PDFs matching your existing Estimate, Proforma Invoice, and Tax Invoice formats.
 
 ---
 
@@ -10,7 +10,6 @@ A full-stack billing web application for **Brothers Automobiles** built with Nex
 - **Node.js** 18+
 - **PostgreSQL** 14+ (local or cloud like Neon / Supabase / Railway)
 - **npm** or **yarn**
-Tasleem@786
 ---
 
 ## 📦 Installation
@@ -49,6 +48,18 @@ npm run db:generate
 # Push schema to database (creates tables)
 npm run db:push
 ```
+
+For an existing database, back it up before deploying the Claim No update. Apply
+the additive update once, then regenerate the Prisma client:
+
+```bash
+npx prisma db execute --schema prisma/schema.prisma --file prisma/add-claim-number.sql
+npm run db:generate
+```
+
+This adds the optional claim number and preserves legacy estimate pricing and PDF
+columns. New bills use Unit Price without a Payable Amount column. Do not reset
+the database or overwrite the pricing mode on existing bills.
 
 ### Step 4 — Add Your Logo (Optional but Recommended)
 
@@ -132,7 +143,7 @@ garage-billing/
 - ✅ **CGST + SGST split** — Tax summary table in PDF
 - ✅ **Insurance company details** — Full address block
 - ✅ **Edit & Delete** — Full CRUD operations
-- ✅ **Pre-filled garage info** — Brothers Automobiles defaults
+- ✅ **Pre-filled garage info** — INDIAN CAR CARE defaults
 
 ---
 

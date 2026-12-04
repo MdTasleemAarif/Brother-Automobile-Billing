@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   BillFormData,
@@ -23,19 +23,23 @@ import { INSURANCE_COMPANIES } from "@/lib/insuranceCompanies";
 import { SERVICE_TYPES } from "@/lib/serviceTypes";
 import { normalizeGstin, validateOptionalGstin } from "@/utils/validateGstin";
 import { DecimalInput } from "@/components/DecimalInput";
+import { NavigationLink } from "@/components/NavigationLink";
+import { BusyContent } from "@/components/BusyContent";
+import { LoadingOverlay } from "@/components/LoadingOverlay";
 
 const DEFAULT_GARAGE = {
-  garageName: "BROTHERS AUTOMOBILES",
+  garageName: "INDIAN CAR CARE",
   garageAddress:
-    "Plot 92/A1, , Autonagar, Beside Wallmart,, Srinagar Jn, VISAKHAPATNAM, Andhra Pradesh (AP) - 530012.",
-  garageGstin: "37BPKPS3819B1ZR",
+    "D.NO.32-6-1/12D, MAIN ROAD NHI -16, NATHAYYAPALEM, SHEELA NAGAR, VISAKHAPATNAM - 530012.",
+  garageGstin: "37BXRPS3286D1ZV",
   garageContact: "8688401177",
   garageAltContact: "8374042537",
-  garageEmail: "brothersautomobilesvsp@gmail.com",
+  garageEmail: "indiancarcarevsp@gmail.com",
 };
 
 const DEFAULT_FORM: BillFormData = {
   documentType: "ESTIMATE",
+  pricingMode: "UNIT_PRICE",
   documentNumber: "",
   date: new Date().toISOString().split("T")[0],
   jobCardNo: "",
@@ -58,6 +62,7 @@ const DEFAULT_FORM: BillFormData = {
   companyState: "Andhra Pradesh",
   companyPincode: "",
   companyGstin: "",
+  claimNo: "",
   gstRate: 18,
   parts: [],
   services: [],
@@ -174,11 +179,6 @@ function PartsTable({
               <th className="px-2 py-2 text-center min-w-[70px]">GST %</th>
               <th className="px-2 py-2 text-center min-w-[60px]">Qty</th>
               <th className="px-2 py-2 text-right min-w-[90px]">Unit Price</th>
-              {isEstimate && (
-                <th className="px-2 py-2 text-right min-w-[90px]">
-                  Payable Amt
-                </th>
-              )}
               <th className="px-2 py-2 text-right min-w-[90px]">Taxable</th>
               <th className="px-2 py-2 text-right min-w-[90px]">
                 Parts Total (MRP)
@@ -188,7 +188,7 @@ function PartsTable({
           </thead>
           <tbody>
             {parts.map((p, i) => {
-              const taxable = getPartTaxable(p, docType);
+              const taxable = getPartTaxable(p, docType, "UNIT_PRICE");
               const rowTotal = taxable * (1 + p.gstRate / 100);
               return (
                 <tr
@@ -243,8 +243,8 @@ function PartsTable({
                       onChange={(e) =>
                         onChange(i, "quantity", parseFloat(e.target.value) || 1)
                       }
-                      min={0.01}
-                      step="0.01"
+                      min={1}
+                      step={1}
                     />
                   </td>
                   <td className="px-1 py-1">
@@ -257,24 +257,6 @@ function PartsTable({
                       }}
                     />
                   </td>
-                  {isEstimate && (
-                    <td className="px-1 py-1">
-                      <input
-                        className={numInp}
-                        type="number"
-                        value={p.payableAmount}
-                        onChange={(e) =>
-                          onChange(
-                            i,
-                            "payableAmount",
-                            parseFloat(e.target.value) || 0
-                          )
-                        }
-                        min={0}
-                        step="0.01"
-                      />
-                    </td>
-                  )}
                   <td className="px-2 py-1.5 text-right text-slate-600 font-medium">
                     {fmt(taxable)}
                   </td>
@@ -304,7 +286,7 @@ function PartsTable({
             {parts.length === 0 && (
               <tr>
                 <td
-                  colSpan={isEstimate ? 11 : 10}
+                  colSpan={10}
                   className="py-4 text-center text-slate-400 italic"
                 >
                   No parts added yet
@@ -357,11 +339,6 @@ function ServicesTable({
               <th className="px-2 py-2 text-center min-w-[70px]">GST %</th>
               <th className="px-2 py-2 text-center min-w-[60px]">Qty</th>
               <th className="px-2 py-2 text-right min-w-[90px]">Unit Price</th>
-              {isEstimate && (
-                <th className="px-2 py-2 text-right min-w-[90px]">
-                  Payable Amt
-                </th>
-              )}
               <th className="px-2 py-2 text-right min-w-[90px]">Taxable</th>
               <th className="px-2 py-2 text-right min-w-[90px]">
                 Labour Total
@@ -371,7 +348,7 @@ function ServicesTable({
           </thead>
           <tbody>
             {services.map((sv, i) => {
-              const taxable = getServiceTaxable(sv, docType);
+              const taxable = getServiceTaxable(sv, docType, "UNIT_PRICE");
               const rowTotal = taxable * (1 + sv.gstRate / 100);
               return (
                 <tr
@@ -430,8 +407,8 @@ function ServicesTable({
                           parseFloat(e.target.value) || 1
                         )
                       }
-                      min={0.01}
-                      step="0.01"
+                      min={1}
+                      step={1}
                     />
                   </td>
                   <td className="px-1 py-1">
@@ -444,24 +421,6 @@ function ServicesTable({
                       }}
                     />
                   </td>
-                  {isEstimate && (
-                    <td className="px-1 py-1">
-                      <input
-                        className={numInp}
-                        type="number"
-                        value={sv.payableAmount}
-                        onChange={(e) =>
-                          onChange(
-                            i,
-                            "payableAmount",
-                            parseFloat(e.target.value) || 0
-                          )
-                        }
-                        min={0}
-                        step="0.01"
-                      />
-                    </td>
-                  )}
                   <td className="px-2 py-1.5 text-right text-slate-600 font-medium">
                     {fmt(taxable)}
                   </td>
@@ -482,7 +441,7 @@ function ServicesTable({
             {services.length === 0 && (
               <tr>
                 <td
-                  colSpan={isEstimate ? 11 : 10}
+                  colSpan={10}
                   className="py-4 text-center text-slate-400 italic"
                 >
                   No services added yet
@@ -509,13 +468,14 @@ function TotalsSummary({
   form: BillFormData;
 }) {
   const docType = form.documentType;
-  const partsTotals = calcPartsTotals(form.parts, docType);
-  const svcTotals = calcServicesTotals(form.services, docType);
+  const partsTotals = calcPartsTotals(form.parts, docType, form.pricingMode);
+  const svcTotals = calcServicesTotals(form.services, docType, form.pricingMode);
   const grand = calcGrandTotals(
     form.parts,
     form.services,
     docType,
-    form.gstRate
+    form.gstRate,
+    form.pricingMode
   );
 
   const rows = [
@@ -567,8 +527,12 @@ export function BillForm({ initialData }: { initialData?: Partial<BillFormData> 
     ...DEFAULT_FORM,
     ...initialData,
     documentType: "ESTIMATE",
+    pricingMode: "UNIT_PRICE",
   });
   const [loading, setLoading] = useState(false);
+  const [isNavigating, startNavigation] = useTransition();
+  const [numberLoading, setNumberLoading] = useState(false);
+  const busy = loading || isNavigating;
   const [error, setError] = useState("");
   const [documentNumberAuto, setDocumentNumberAuto] = useState(
     !initialData?.documentNumber
@@ -578,6 +542,7 @@ export function BillForm({ initialData }: { initialData?: Partial<BillFormData> 
     setForm((f) => ({ ...f, [field]: val }));
 
   const loadNextDocumentNumber = useCallback(async () => {
+    setNumberLoading(true);
     try {
       const res = await fetch("/api/document-number?type=ESTIMATE");
       const data = await res.json();
@@ -586,6 +551,8 @@ export function BillForm({ initialData }: { initialData?: Partial<BillFormData> 
       setDocumentNumberAuto(true);
     } catch {
       setDocumentNumberAuto(false);
+    } finally {
+      setNumberLoading(false);
     }
   }, []);
 
@@ -716,6 +683,7 @@ export function BillForm({ initialData }: { initialData?: Partial<BillFormData> 
   };
 
   const handleSubmit = async () => {
+    if (busy) return;
     if (!form.customerName.trim() || !form.vehicleNo.trim() || !form.vehicleName.trim()) {
       setError("Customer Name, Vehicle No, and Vehicle Name are required.");
       return;
@@ -736,9 +704,10 @@ export function BillForm({ initialData }: { initialData?: Partial<BillFormData> 
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to save");
-      router.push(`/bills/${data.id}`);
+      startNavigation(() => router.push(`/bills/${data.id}`));
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Unknown error");
+    } finally {
       setLoading(false);
     }
   };
@@ -749,7 +718,8 @@ export function BillForm({ initialData }: { initialData?: Partial<BillFormData> 
   const companyGstinTouched = form.companyGstin.trim().length > 0;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6" aria-busy={busy}>
+      <LoadingOverlay active={busy} title="Saving estimate" />
       {/* ── MAIN FORM AREA ── */}
       <div className="lg:col-span-3 space-y-6">
 
@@ -777,9 +747,11 @@ export function BillForm({ initialData }: { initialData?: Partial<BillFormData> 
                 <button
                   type="button"
                   onClick={loadNextDocumentNumber}
-                  className="shrink-0 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-md transition text-xs"
+                  disabled={numberLoading}
+                  aria-busy={numberLoading}
+                  className="relative shrink-0 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-md transition text-xs disabled:opacity-60"
                 >
-                  Auto
+                  <BusyContent pending={numberLoading} label="Loading document number">Auto</BusyContent>
                 </button>
               </div>
               <p className="text-xs text-slate-500 mt-1">
@@ -811,7 +783,9 @@ export function BillForm({ initialData }: { initialData?: Partial<BillFormData> 
               <input
                 className={inp}
                 value={form.vehicleNo}
-                onChange={(e) => set("vehicleNo", e.target.value)}
+                onChange={(e) => set("vehicleNo", e.target.value.toUpperCase())}
+                autoCapitalize="characters"
+                spellCheck={false}
                 placeholder="AP39HC4986"
               />
             </Field>
@@ -1082,6 +1056,16 @@ export function BillForm({ initialData }: { initialData?: Partial<BillFormData> 
                 placeholder="22AAAAA0000A1Z5"
               />
             </Field>
+            <Field label="Claim No">
+              <input
+                className={inp}
+                type="text"
+                aria-label="Claim No"
+                value={form.claimNo || ""}
+                onChange={(e) => set("claimNo", e.target.value)}
+                placeholder="Claim number"
+              />
+            </Field>
           </div>
         </div>
 
@@ -1122,17 +1106,18 @@ export function BillForm({ initialData }: { initialData?: Partial<BillFormData> 
         <div className="flex gap-3">
           <button
             onClick={handleSubmit}
-            disabled={loading}
-            className="rounded-lg bg-[#082342] px-8 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#0f9fa6] disabled:bg-[#e9dec5]"
+            disabled={busy}
+            aria-busy={busy}
+            className="relative rounded-lg bg-[#082342] px-8 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#0f9fa6] disabled:bg-[#e9dec5]"
           >
-            {loading ? "Saving..." : "Save Estimate"}
+            <BusyContent pending={busy} label="Saving estimate">Save Estimate</BusyContent>
           </button>
-          <button
-            onClick={() => router.push("/")}
+          <NavigationLink
+            href="/"
             className="rounded-lg bg-slate-100 px-6 py-2.5 text-sm font-extrabold text-slate-700 transition hover:bg-slate-200"
           >
             Cancel
-          </button>
+          </NavigationLink>
         </div>
       </div>
 
@@ -1145,7 +1130,6 @@ export function BillForm({ initialData }: { initialData?: Partial<BillFormData> 
             <p className="mb-1 font-black">Tips</p>
             <ul className="space-y-1 list-disc list-inside">
               <li>GST defaults to 18% - change per row or globally</li>
-              <li>For Estimates, set Payable Amount separately</li>
               <li>Convert Estimate to Proforma only after details are ready</li>
             </ul>
           </div>

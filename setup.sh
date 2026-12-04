@@ -1,10 +1,10 @@
 #!/bin/bash
-# Brothers Automobiles — Billing System Setup Script
+# INDIAN CAR CARE — Billing System Setup Script
 
 set -e
 
 echo ""
-echo "🔧 Brothers Automobiles — Garage Billing Setup"
+echo "🔧 INDIAN CAR CARE — Garage Billing Setup"
 echo "================================================"
 echo ""
 

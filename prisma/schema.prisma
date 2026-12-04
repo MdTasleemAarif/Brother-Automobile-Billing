@@ -16,6 +16,8 @@ model Bill {
   vehicleNo      String
   advisorName    String?
   serviceType    String?
+  // Preserve issued estimates; the new-bill form explicitly selects UNIT_PRICE.
+  pricingMode    String   @default("LEGACY_PAYABLE")
   isLocked       Boolean  @default(false)
   chainId        String?
   sourceBillId   String?
@@ -24,12 +26,12 @@ model Bill {
   convertedBills Bill[]   @relation("BillConversion")
 
   // Garage info (pre-filled)
-  garageName    String @default("BROTHERS AUTOMOBILES")
-  garageAddress String @default("Plot 92/A1, , Autonagar, Beside Wallmart,, Srinagar Jn, VISAKHAPATNAM, Andhra Pradesh (AP) - 530012.")
-  garageGstin   String @default("37BPKPS3819B1ZR")
+  garageName    String @default("INDIAN CAR CARE")
+  garageAddress String @default("D.NO.32-6-1/12D, MAIN ROAD NHI -16, NATHAYYAPALEM, SHEELA NAGAR, VISAKHAPATNAM - 530012.")
+  garageGstin   String @default("37BXRPS3286D1ZV")
   garageContact    String @default("8688401177")
   garageAltContact String @default("8374042537")
-  garageEmail      String @default("brothersautomobilesvsp@gmail.com")
+  garageEmail      String @default("indiancarcarevsp@gmail.com")
 
   // Customer
   customerName  String
@@ -51,6 +53,7 @@ model Bill {
   companyState    String?
   companyPincode  String?
   companyGstin    String?
+  claimNo         String?
 
   // GST Rate
   gstRate Float @default(18)

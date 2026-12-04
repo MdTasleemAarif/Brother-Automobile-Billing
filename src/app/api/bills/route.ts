@@ -26,6 +26,13 @@ function validateBillForm(body: BillFormData) {
     return "Customer Name, Vehicle No, and Vehicle Name are required.";
   }
 
+  if (body.claimNo != null && typeof body.claimNo !== "string") {
+    return "Claim No must be text.";
+  }
+  if (body.pricingMode != null && body.pricingMode !== "UNIT_PRICE" && body.pricingMode !== "LEGACY_PAYABLE") {
+    return "Invalid pricing mode.";
+  }
+
   const gstinValidation = validateOptionalGstin(body.companyGstin);
   if (!gstinValidation.isValid) {
     return gstinValidation.message;
@@ -68,6 +75,7 @@ const TRANSACTION_OPTIONS = {
 export async function POST(req: NextRequest) {
   try {
     const body: BillFormData = await req.json();
+    const pricingMode = body.pricingMode === "UNIT_PRICE" ? "UNIT_PRICE" : "LEGACY_PAYABLE";
 
     if (body.documentType !== "ESTIMATE") {
       return NextResponse.json(
@@ -95,6 +103,7 @@ export async function POST(req: NextRequest) {
       const created = await tx.bill.create({
         data: {
           documentType: "ESTIMATE",
+          pricingMode,
           documentNumber,
           date: documentDate,
           jobCardNo: body.jobCardNo || null,
@@ -122,6 +131,7 @@ export async function POST(req: NextRequest) {
           companyState: body.companyState || null,
           companyPincode: body.companyPincode || null,
           companyGstin: normalizeGstin(body.companyGstin),
+          claimNo: body.claimNo?.trim() || null,
           gstRate: body.gstRate,
           parts: {
             create: body.parts.map((p, i) => ({
@@ -132,7 +142,7 @@ export async function POST(req: NextRequest) {
               gstRate: p.gstRate,
               quantity: p.quantity,
               unitPrice: p.unitPrice,
-              payableAmount: p.payableAmount,
+              payableAmount: pricingMode === "UNIT_PRICE" ? p.unitPrice : p.payableAmount,
             })),
           },
           services: {
@@ -144,7 +154,7 @@ export async function POST(req: NextRequest) {
               gstRate: s.gstRate,
               quantity: s.quantity,
               unitPrice: s.unitPrice,
-              payableAmount: s.payableAmount,
+              payableAmount: pricingMode === "UNIT_PRICE" ? s.unitPrice : s.payableAmount,
             })),
           },
         },

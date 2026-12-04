@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BRAND_ASSETS } from "@/lib/brandAssets";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -68,7 +69,7 @@ export function PwaInstallPrompt() {
   return (
     <div className="fixed bottom-4 left-4 right-4 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-xl border border-[#87d8d8] bg-[#fffaf0] p-3 shadow-2xl shadow-[#082342]/20 sm:left-auto sm:right-5">
       <img
-        src="/icon-192.png"
+        src={BRAND_ASSETS.icon192}
         alt=""
         className="h-11 w-11 rounded-xl border border-[#87d8d8] bg-white object-cover"
       />

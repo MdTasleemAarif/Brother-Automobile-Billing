@@ -6,6 +6,7 @@ import fs from "fs";
 import path from "path";
 import { prisma } from "@/lib/prisma";
 import { BillPdf } from "@/lib/pdf/BillPdf";
+import { getBillPdfFilename } from "@/lib/pdf/billPdfFilename";
 
 export async function createBillPdfResponse(id: string) {
   const bill = await prisma.bill.findUnique({
@@ -37,13 +38,7 @@ export async function createBillPdfResponse(id: string) {
   });
 
   const buffer = await renderToBuffer(element as any);
-  const docLabel =
-    bill.documentType === "ESTIMATE"
-      ? "Estimate"
-      : bill.documentType === "PROFORMA"
-      ? "Proforma_Invoice"
-      : "Tax_Invoice";
-  const filename = `${docLabel}_${bill.vehicleNo}_${bill.id.slice(0, 8)}.pdf`;
+  const filename = getBillPdfFilename(bill);
 
   return new NextResponse(buffer as any, {
     status: 200,

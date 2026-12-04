@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import { NavigationLink as Link } from "@/components/NavigationLink";
+import { PdfDownloadLink } from "@/components/PdfDownloadLink";
 import { DOC_LABELS, DOC_NUM_LABELS } from "@/lib/types";
 import { DeleteButton } from "@/components/DeleteButton";
 import { ConvertButton } from "@/components/ConvertButton";
@@ -13,6 +14,7 @@ import {
   fmt,
   getPartTaxable,
   getServiceTaxable,
+  usesLegacyPayableAmount,
 } from "@/lib/calculations";
 
 export const dynamic = "force-dynamic";
@@ -48,7 +50,7 @@ export default async function BillDetailPage({
 
   const docType = bill.documentType as "ESTIMATE" | "PROFORMA" | "TAX_INVOICE";
   const shareToken = createBillPdfShareToken(bill.id);
-  const isEstimate = docType === "ESTIMATE";
+  const showPayable = usesLegacyPayableAmount(docType, bill.pricingMode);
   const chainId = bill.chainId || bill.id;
   const chainDocs = await prisma.bill.findMany({
     where: {
@@ -77,13 +79,14 @@ export default async function BillDetailPage({
   const canSyncProforma = docType === "ESTIMATE";
   const canSyncTaxInvoice = docType === "PROFORMA";
 
-  const partTotals = calcPartsTotals(bill.parts as never, docType);
-  const svcTotals = calcServicesTotals(bill.services as never, docType);
+  const partTotals = calcPartsTotals(bill.parts as never, docType, bill.pricingMode);
+  const svcTotals = calcServicesTotals(bill.services as never, docType, bill.pricingMode);
   const grand = calcGrandTotals(
     bill.parts as never,
     bill.services as never,
     docType,
-    bill.gstRate
+    bill.gstRate,
+    bill.pricingMode
   );
 
   const dateStr = new Date(bill.date).toLocaleDateString("en-IN", {
@@ -131,13 +134,13 @@ export default async function BillDetailPage({
                 disabled={hasTaxInvoice && !taxInvoiceNeedsSync}
               />
             )}
-            <a
+            <PdfDownloadLink
               href={`/api/bills/${bill.id}/pdf`}
               download
               className="rounded-lg bg-[#0f9fa6] px-5 py-2 text-sm font-extrabold text-white transition hover:bg-[#087d86]"
             >
               Download PDF
-            </a>
+            </PdfDownloadLink>
             <WhatsAppShareButton
               billId={bill.id}
               customerPhone={bill.customerPhone}
@@ -208,6 +211,7 @@ export default async function BillDetailPage({
           <InfoItem label="Customer" value={bill.customerName} />
           <InfoItem label="Vehicle" value={bill.vehicleName} />
           <InfoItem label="GST Rate" value={`${bill.gstRate}%`} />
+          {bill.claimNo && <InfoItem label="Claim No" value={bill.claimNo} />}
         </div>
       </section>
 
@@ -227,7 +231,7 @@ export default async function BillDetailPage({
                   <th className="px-3 py-2 text-center font-black">GST%</th>
                   <th className="px-3 py-2 text-center font-black">Qty</th>
                   <th className="px-3 py-2 text-right font-black">Unit Price</th>
-                  {isEstimate && (
+                  {showPayable && (
                     <th className="px-3 py-2 text-right font-black">Payable Amt</th>
                   )}
                   <th className="px-3 py-2 text-right font-black">Taxable</th>
@@ -236,7 +240,7 @@ export default async function BillDetailPage({
               </thead>
               <tbody>
                 {bill.parts.map((p, i) => {
-                  const taxable = getPartTaxable(p as never, docType);
+                  const taxable = getPartTaxable(p as never, docType, bill.pricingMode);
                   const rowTotal = taxable * (1 + p.gstRate / 100);
                   return (
                     <tr key={p.id} className="border-b border-[#d7eeee] bg-white/70 hover:bg-[#fff2c4]/60">
@@ -247,7 +251,7 @@ export default async function BillDetailPage({
                       <td className="px-3 py-2 text-center">{p.gstRate}</td>
                       <td className="px-3 py-2 text-center">{p.quantity}</td>
                       <td className="px-3 py-2 text-right">{fmt(p.unitPrice)}</td>
-                      {isEstimate && (
+                      {showPayable && (
                         <td className="px-3 py-2 text-right">{fmt(p.payableAmount)}</td>
                       )}
                       <td className="px-3 py-2 text-right text-slate-600">{fmt(taxable)}</td>
@@ -258,7 +262,7 @@ export default async function BillDetailPage({
                   );
                 })}
                 <tr className="bg-slate-50 font-black">
-                  <td colSpan={isEstimate ? 8 : 7} className="px-3 py-2 text-right">
+                  <td colSpan={showPayable ? 8 : 7} className="px-3 py-2 text-right">
                     Parts Taxable: Rs. {fmt(partTotals.taxable)} | GST: Rs. {fmt(partTotals.gst)}
                   </td>
                   <td colSpan={2} className="px-3 py-2 text-right text-[#0f9fa6]">
@@ -287,7 +291,7 @@ export default async function BillDetailPage({
                   <th className="px-3 py-2 text-center font-black">GST%</th>
                   <th className="px-3 py-2 text-center font-black">Qty</th>
                   <th className="px-3 py-2 text-right font-black">Unit Price</th>
-                  {isEstimate && (
+                  {showPayable && (
                     <th className="px-3 py-2 text-right font-black">Payable Amt</th>
                   )}
                   <th className="px-3 py-2 text-right font-black">Taxable</th>
@@ -296,7 +300,7 @@ export default async function BillDetailPage({
               </thead>
               <tbody>
                 {bill.services.map((sv, i) => {
-                  const taxable = getServiceTaxable(sv as never, docType);
+                  const taxable = getServiceTaxable(sv as never, docType, bill.pricingMode);
                   const rowTotal = taxable * (1 + sv.gstRate / 100);
                   return (
                     <tr key={sv.id} className="border-b border-[#d7eeee] bg-white/70 hover:bg-[#fff2c4]/60">
@@ -309,7 +313,7 @@ export default async function BillDetailPage({
                       <td className="px-3 py-2 text-center">{sv.gstRate}</td>
                       <td className="px-3 py-2 text-center">{sv.quantity}</td>
                       <td className="px-3 py-2 text-right">{fmt(sv.unitPrice)}</td>
-                      {isEstimate && (
+                      {showPayable && (
                         <td className="px-3 py-2 text-right">{fmt(sv.payableAmount)}</td>
                       )}
                       <td className="px-3 py-2 text-right text-slate-600">{fmt(taxable)}</td>
@@ -320,7 +324,7 @@ export default async function BillDetailPage({
                   );
                 })}
                 <tr className="bg-slate-50 font-black">
-                  <td colSpan={isEstimate ? 8 : 7} className="px-3 py-2 text-right">
+                  <td colSpan={showPayable ? 8 : 7} className="px-3 py-2 text-right">
                     Labour Taxable: Rs. {fmt(svcTotals.taxable)} | GST: Rs. {fmt(svcTotals.gst)}
                   </td>
                   <td colSpan={2} className="px-3 py-2 text-right text-[#0f9fa6]">

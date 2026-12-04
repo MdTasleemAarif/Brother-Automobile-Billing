@@ -3,10 +3,15 @@ import { prisma } from "@/lib/prisma";
 import { BillFormData } from "@/lib/types";
 import { isDocumentNumberTaken, normalizeDocumentNumber } from "@/lib/documentNumbers";
 import { normalizeGstin, validateOptionalGstin } from "@/utils/validateGstin";
+import { usesLegacyPayableAmount } from "@/lib/calculations";
 
 function validateBillForm(body: BillFormData) {
   if (!body.customerName?.trim() || !body.vehicleNo?.trim() || !body.vehicleName?.trim()) {
     return "Customer Name, Vehicle No, and Vehicle Name are required.";
+  }
+
+  if (body.claimNo != null && typeof body.claimNo !== "string") {
+    return "Claim No must be text.";
   }
 
   const gstinValidation = validateOptionalGstin(body.companyGstin);
@@ -79,6 +84,9 @@ export async function PUT(
 
     const existing = await prisma.bill.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (body.pricingMode !== undefined && body.pricingMode !== existing.pricingMode) {
+      return NextResponse.json({ error: "An existing bill's pricing mode cannot be changed." }, { status: 400 });
+    }
     if (body.documentType !== existing.documentType) {
       return NextResponse.json(
         { error: "Document type cannot be changed. Use conversion instead." },
@@ -140,6 +148,7 @@ export async function PUT(
           companyState: body.companyState || null,
           companyPincode: body.companyPincode || null,
           companyGstin: normalizeGstin(body.companyGstin),
+          claimNo: body.claimNo === undefined ? existing.claimNo : body.claimNo?.trim() || null,
           gstRate: body.gstRate,
           parts: {
             create: body.parts.map((p, i) => ({
@@ -151,7 +160,7 @@ export async function PUT(
               quantity: p.quantity,
               unitPrice: p.unitPrice,
               payableAmount:
-                existing.documentType === "ESTIMATE" ? p.payableAmount : p.unitPrice,
+                usesLegacyPayableAmount(existing.documentType as BillFormData["documentType"], existing.pricingMode) ? p.payableAmount : p.unitPrice,
             })),
           },
           services: {
@@ -164,7 +173,7 @@ export async function PUT(
               quantity: s.quantity,
               unitPrice: s.unitPrice,
               payableAmount:
-                existing.documentType === "ESTIMATE" ? s.payableAmount : s.unitPrice,
+                usesLegacyPayableAmount(existing.documentType as BillFormData["documentType"], existing.pricingMode) ? s.payableAmount : s.unitPrice,
             })),
           },
         },

@@ -33,6 +33,7 @@ export interface BillFormData {
   vehicleNo: string;
   advisorName: string;
   serviceType: string;
+  pricingMode?: string;
 
   // Garage
   garageName: string;
@@ -62,6 +63,7 @@ export interface BillFormData {
   companyState: string;
   companyPincode: string;
   companyGstin: string;
+  claimNo?: string;
 
   // GST
   gstRate: number;
@@ -83,6 +85,7 @@ export interface BillWithItems {
   vehicleNo: string;
   advisorName: string | null;
   serviceType: string | null;
+  pricingMode?: string;
   garageName: string;
   garageAddress: string;
   garageGstin: string;
@@ -104,6 +107,7 @@ export interface BillWithItems {
   companyState: string | null;
   companyPincode: string | null;
   companyGstin: string | null;
+  claimNo?: string | null;
   gstRate: number;
   parts: PartRow[];
   services: ServiceRow[];

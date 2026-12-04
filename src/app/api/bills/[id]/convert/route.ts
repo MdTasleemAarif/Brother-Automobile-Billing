@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { DocumentType } from "@/lib/types";
+import { usesLegacyPayableAmount } from "@/lib/calculations";
 import {
   isDocumentNumberTaken,
   isDocumentType,
@@ -28,6 +29,7 @@ function copyBillFields(source: Awaited<ReturnType<typeof loadSourceBill>>) {
     vehicleNo: source.vehicleNo,
     advisorName: source.advisorName,
     serviceType: source.serviceType,
+    pricingMode: source.pricingMode,
     garageName: source.garageName,
     garageAddress: source.garageAddress,
     garageGstin: source.garageGstin,
@@ -49,6 +51,7 @@ function copyBillFields(source: Awaited<ReturnType<typeof loadSourceBill>>) {
     companyState: source.companyState,
     companyPincode: source.companyPincode,
     companyGstin: source.companyGstin,
+    claimNo: source.claimNo,
     gstRate: source.gstRate,
   };
 }
@@ -56,7 +59,7 @@ function copyBillFields(source: Awaited<ReturnType<typeof loadSourceBill>>) {
 function partCreateData(source: NonNullable<Awaited<ReturnType<typeof loadSourceBill>>>) {
   return source.parts.map((part, index) => {
     const unitPrice =
-      source.documentType === "ESTIMATE" ? part.payableAmount : part.unitPrice;
+      usesLegacyPayableAmount(source.documentType as DocumentType, source.pricingMode) ? part.payableAmount : part.unitPrice;
 
     return {
       serialNo: index + 1,
@@ -74,7 +77,7 @@ function partCreateData(source: NonNullable<Awaited<ReturnType<typeof loadSource
 function serviceCreateData(source: NonNullable<Awaited<ReturnType<typeof loadSourceBill>>>) {
   return source.services.map((service, index) => {
     const unitPrice =
-      source.documentType === "ESTIMATE" ? service.payableAmount : service.unitPrice;
+      usesLegacyPayableAmount(source.documentType as DocumentType, source.pricingMode) ? service.payableAmount : service.unitPrice;
 
     return {
       serialNo: source.parts.length + index + 1,

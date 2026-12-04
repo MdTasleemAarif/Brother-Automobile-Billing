@@ -16,6 +16,7 @@ import {
   calcPartsTotals,
   calcServicesTotals,
   calcGrandTotals,
+  usesLegacyPayableAmount,
   fmt,
 } from "../calculations";
 import { numberToWords } from "../numberToWords";
@@ -58,10 +59,10 @@ const s = StyleSheet.create({
     marginBottom: 4,
     minHeight: 62,
   },
-  logo: { width: 74, height: 60, objectFit: "contain" },
+  logo: { width: 96, height: 62, objectFit: "cover" },
   logoPlaceholder: {
-    width: 74,
-    height: 60,
+    width: 96,
+    height: 62,
     backgroundColor: "#dddddd",
     alignItems: "center",
     justifyContent: "center",
@@ -139,7 +140,11 @@ const s = StyleSheet.create({
   },
   vehicleNoText: {
     fontFamily: TIMES_BOLD,
-    fontSize: 11.2,
+    fontSize: 9.4,
+  },
+  vehicleNoDetailText: {
+    fontFamily: TIMES_BOLD,
+    fontSize: 9.4,
   },
   infoCell: {
     flex: 1,
@@ -197,14 +202,13 @@ const s = StyleSheet.create({
   },
   subBlank: { flex: 1 },
   subPanel: {
-    width: 205,
     borderLeftWidth: 1,
     borderLeftColor: C.border,
     paddingTop: 5,
     paddingLeft: 9,
     paddingRight: 7,
   },
-  subRow: { flexDirection: "row", minHeight: 13, alignItems: "center" },
+  subRow: { flexDirection: "row", minHeight: 13, alignItems: "center", justifyContent: "space-between" },
   subLabel: {
     fontFamily: TIMES_BOLD,
     fontSize: 9,
@@ -231,12 +235,13 @@ const s = StyleSheet.create({
   },
   taxHdr: {
     flexDirection: "row",
+    alignItems: "stretch",
     backgroundColor: C.headerBg,
     borderBottomWidth: 1,
     borderBottomColor: C.border,
     minHeight: 18,
   },
-  taxRow: { flexDirection: "row", minHeight: 18, alignItems: "center" },
+  taxRow: { flexDirection: "row", minHeight: 18, alignItems: "stretch" },
   taxCell: {
     padding: "2 3",
     borderRightWidth: 1,
@@ -462,16 +467,23 @@ function Cell({
 }
 
 function SubtotalBlock({
+  cols,
   label,
   taxable,
   gst,
   sectionTotal,
 }: {
+  cols: Column[];
   label: string;
   taxable: number;
   gst: number;
   sectionTotal: number;
 }) {
+  // Use the table's column proportions to continue the Unit Price divider below it.
+  const tableWidth = cols.reduce((sum, col) => sum + col.w, 0);
+  const panelWidth = cols
+    .slice(cols.findIndex((col) => col.key === "unitPrice"))
+    .reduce((sum, col) => sum + col.w, 0);
   const rows = [
     { lbl: "Taxable Value", val: taxable },
     { lbl: "GST Total", val: gst },
@@ -481,7 +493,7 @@ function SubtotalBlock({
   return (
     <View style={s.subBox} wrap={false}>
       <View style={s.subBlank} />
-      <View style={s.subPanel}>
+      <View style={[s.subPanel, { width: `${(panelWidth / tableWidth) * 100}%` }]}>
         {rows.map((row) => {
           const isTotal = row.lbl === label;
           return (
@@ -513,6 +525,7 @@ function InfoBlock({
 }) {
   const insuranceAddress = formatInsuranceAddress(bill);
   const dateStr = formatBillDate(bill.date);
+  const updatedVehicleDetails = bill.pricingMode === "UNIT_PRICE";
 
   return (
     <View style={s.infoBlock}>
@@ -555,6 +568,12 @@ function InfoBlock({
               {bill.companyGstin.trim()}
             </Text>
           )}
+          {bill.claimNo?.trim() && (
+            <Text>
+              <Text style={s.bold}>Claim No: </Text>
+              {bill.claimNo.trim()}
+            </Text>
+          )}
         </View>
       </View>
 
@@ -573,28 +592,45 @@ function InfoBlock({
             </Text>
           </View>
         </View>
-        <View style={s.infoMergedRow}>
-          <View style={s.infoLeftStack}>
-            <View style={s.infoStackRow}>
-              <Text>
-                <Text style={s.bold}>Vehicle No: </Text>
-                <Text style={s.vehicleNoText}>{bill.vehicleNo}</Text>
-              </Text>
-            </View>
-            <View style={s.infoStackRowLast}>
+        {updatedVehicleDetails ? (
+          <View style={s.infoRow}>
+            <View style={s.infoCell}>
               <Text>
                 <Text style={s.bold}>Advisor Name: </Text>
                 {bill.advisorName || ""}
               </Text>
             </View>
+            <View style={s.infoCellLast}>
+              <Text>
+                <Text style={s.bold}>Service Type: </Text>
+                {bill.serviceType || ""}
+              </Text>
+            </View>
           </View>
-          <View style={s.serviceTypeMergedCell}>
-            <Text>
-              <Text style={s.bold}>Service Type: </Text>
-              {bill.serviceType || ""}
-            </Text>
+        ) : (
+          <View style={s.infoMergedRow}>
+            <View style={s.infoLeftStack}>
+              <View style={s.infoStackRow}>
+                <Text>
+                  <Text style={s.bold}>Vehicle No: </Text>
+                  <Text style={s.vehicleNoText}>{bill.vehicleNo}</Text>
+                </Text>
+              </View>
+              <View style={s.infoStackRowLast}>
+                <Text>
+                  <Text style={s.bold}>Advisor Name: </Text>
+                  {bill.advisorName || ""}
+                </Text>
+              </View>
+            </View>
+            <View style={s.serviceTypeMergedCell}>
+              <Text>
+                <Text style={s.bold}>Service Type: </Text>
+                {bill.serviceType || ""}
+              </Text>
+            </View>
           </View>
-        </View>
+        )}
 
         <View style={s.partyInfoCell}>
           <Text>
@@ -602,9 +638,15 @@ function InfoBlock({
             {bill.customerName}
           </Text>
           <Text>
-            <Text style={s.bold}>Vehicle: </Text>
+            <Text style={s.bold}>{updatedVehicleDetails ? "Vehicle Model: " : "Vehicle: "}</Text>
             {bill.vehicleName}
           </Text>
+          {updatedVehicleDetails && (
+            <Text>
+              <Text style={s.bold}>Vehicle No: </Text>
+              <Text style={s.vehicleNoDetailText}>{bill.vehicleNo}</Text>
+            </Text>
+          )}
           {bill.kilometer != null && (
             <Text>
               <Text style={s.bold}>Kilometer: </Text>
@@ -640,16 +682,18 @@ function InfoBlock({
 }
 
 function PartsTable({
+  cols,
   parts,
   docType,
+  pricingMode,
   startSerial,
 }: {
+  cols: Column[];
   parts: BillWithItems["parts"];
   docType: DocumentKind;
+  pricingMode?: string;
   startSerial: number;
 }) {
-  const cols = docType === "ESTIMATE" ? ESTIMATE_PART_COLS : STANDARD_PART_COLS;
-
   return (
     <View style={s.tableWrap}>
       <View style={s.tHdr}>
@@ -660,7 +704,7 @@ function PartsTable({
         ))}
       </View>
       {parts.map((part, idx) => {
-        const taxable = getPartTaxable(part as any, docType);
+        const taxable = getPartTaxable(part as any, docType, pricingMode);
         const rowTotal = taxable * (1 + part.gstRate / 100);
 
         return (
@@ -714,16 +758,18 @@ function PartsTable({
 }
 
 function ServicesTable({
+  cols,
   services,
   docType,
+  pricingMode,
   startSerial,
 }: {
+  cols: Column[];
   services: BillWithItems["services"];
   docType: DocumentKind;
+  pricingMode?: string;
   startSerial: number;
 }) {
-  const cols = docType === "ESTIMATE" ? ESTIMATE_SVC_COLS : STANDARD_SVC_COLS;
-
   return (
     <View style={s.tableWrap}>
       <View style={s.tHdr}>
@@ -734,7 +780,7 @@ function ServicesTable({
         ))}
       </View>
       {services.map((service, idx) => {
-        const taxable = getServiceTaxable(service as any, docType);
+        const taxable = getServiceTaxable(service as any, docType, pricingMode);
         const rowTotal = taxable * (1 + service.gstRate / 100);
 
         return (
@@ -934,14 +980,18 @@ export function BillPdf({
 
   const parts = [...bill.parts].sort((a, b) => a.serialNo - b.serialNo);
   const services = [...bill.services].sort((a, b) => a.serialNo - b.serialNo);
+  const legacyPricing = usesLegacyPayableAmount(docType, bill.pricingMode);
+  const partCols = legacyPricing ? ESTIMATE_PART_COLS : STANDARD_PART_COLS;
+  const serviceCols = legacyPricing ? ESTIMATE_SVC_COLS : STANDARD_SVC_COLS;
 
-  const partTotals = calcPartsTotals(parts as any, docType);
-  const serviceTotals = calcServicesTotals(services as any, docType);
+  const partTotals = calcPartsTotals(parts as any, docType, bill.pricingMode);
+  const serviceTotals = calcServicesTotals(services as any, docType, bill.pricingMode);
   const grand = calcGrandTotals(
     parts as any,
     services as any,
     docType,
-    bill.gstRate
+    bill.gstRate,
+    bill.pricingMode
   );
 
   const wordsStr = numberToWords(grand.grandTotal);
@@ -978,7 +1028,7 @@ export function BillPdf({
             <Text style={s.hAddress}>{bill.garageAddress}</Text>
             <Text style={s.h2}>GSTIN: {bill.garageGstin}</Text>
           </View>
-          <View style={{ width: 78 }} />
+          <View style={{ width: s.logo.width }} />
         </View>
 
         <Text style={s.docTypeLabel}>{label}</Text>
@@ -987,8 +1037,9 @@ export function BillPdf({
 
         {parts.length > 0 && (
           <>
-            <PartsTable parts={parts} docType={docType} startSerial={1} />
+            <PartsTable cols={partCols} parts={parts} docType={docType} pricingMode={bill.pricingMode} startSerial={1} />
             <SubtotalBlock
+              cols={partCols}
               label="Parts Total"
               taxable={partTotals.taxable}
               gst={partTotals.gst}
@@ -1000,11 +1051,14 @@ export function BillPdf({
         {services.length > 0 && (
           <>
             <ServicesTable
+              cols={serviceCols}
               services={services}
               docType={docType}
+              pricingMode={bill.pricingMode}
               startSerial={serviceStartSerial}
             />
             <SubtotalBlock
+              cols={serviceCols}
               label="Labour Total"
               taxable={serviceTotals.taxable}
               gst={serviceTotals.gst}

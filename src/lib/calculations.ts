@@ -1,11 +1,16 @@
-import { PartRow, ServiceRow, DocumentType } from "./types";
+import type { PartRow, ServiceRow, DocumentType } from "./types";
 
-/** For estimate: taxable = payableAmount × quantity; others: unitPrice × quantity */
+export function usesLegacyPayableAmount(docType: DocumentType, pricingMode?: string | null) {
+  return docType === "ESTIMATE" && pricingMode !== "UNIT_PRICE";
+}
+
+/** Issued estimates retain their original adjusted rate; new estimates use unit price. */
 export function getPartTaxable(
   part: PartRow,
-  docType: DocumentType
+  docType: DocumentType,
+  pricingMode?: string | null
 ): number {
-  if (docType === "ESTIMATE") {
+  if (usesLegacyPayableAmount(docType, pricingMode)) {
     return part.payableAmount * part.quantity;
   }
   return part.unitPrice * part.quantity;
@@ -13,9 +18,10 @@ export function getPartTaxable(
 
 export function getServiceTaxable(
   service: ServiceRow,
-  docType: DocumentType
+  docType: DocumentType,
+  pricingMode?: string | null
 ): number {
-  if (docType === "ESTIMATE") {
+  if (usesLegacyPayableAmount(docType, pricingMode)) {
     return service.payableAmount * service.quantity;
   }
   return service.unitPrice * service.quantity;
@@ -50,14 +56,15 @@ export interface SectionTotals {
 
 export function calcPartsTotals(
   parts: PartRow[],
-  docType: DocumentType
+  docType: DocumentType,
+  pricingMode?: string | null
 ): SectionTotals {
   const taxable = parts.reduce(
-    (sum, p) => sum + getPartTaxable(p, docType),
+    (sum, p) => sum + getPartTaxable(p, docType, pricingMode),
     0
   );
   const gst = parts.reduce(
-    (sum, p) => sum + getPartTaxable(p, docType) * (p.gstRate / 100),
+    (sum, p) => sum + getPartTaxable(p, docType, pricingMode) * (p.gstRate / 100),
     0
   );
   return { taxable, gst, total: taxable + gst };
@@ -65,14 +72,15 @@ export function calcPartsTotals(
 
 export function calcServicesTotals(
   services: ServiceRow[],
-  docType: DocumentType
+  docType: DocumentType,
+  pricingMode?: string | null
 ): SectionTotals {
   const taxable = services.reduce(
-    (sum, s) => sum + getServiceTaxable(s, docType),
+    (sum, s) => sum + getServiceTaxable(s, docType, pricingMode),
     0
   );
   const gst = services.reduce(
-    (sum, s) => sum + getServiceTaxable(s, docType) * (s.gstRate / 100),
+    (sum, s) => sum + getServiceTaxable(s, docType, pricingMode) * (s.gstRate / 100),
     0
   );
   return { taxable, gst, total: taxable + gst };
@@ -93,10 +101,11 @@ export function calcGrandTotals(
   parts: PartRow[],
   services: ServiceRow[],
   docType: DocumentType,
-  gstRate: number
+  gstRate: number,
+  pricingMode?: string | null
 ): GrandTotals {
-  const partsTotals = calcPartsTotals(parts, docType);
-  const servicesTotals = calcServicesTotals(services, docType);
+  const partsTotals = calcPartsTotals(parts, docType, pricingMode);
+  const servicesTotals = calcServicesTotals(services, docType, pricingMode);
   const totalTaxable = partsTotals.taxable + servicesTotals.taxable;
   const cgst = totalTaxable * (gstRate / 2 / 100);
   const sgst = cgst;

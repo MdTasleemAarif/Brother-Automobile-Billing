@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { AppHeader } from "@/components/AppHeader";
 import { PwaInstallPrompt } from "@/components/PwaInstallPrompt";
+import { BRAND_ASSETS } from "@/lib/brandAssets";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "BA Billing | Brothers Automobiles",
+  title: "BA Billing | INDIAN CAR CARE",
   applicationName: "BA Billing",
-  description: "Garage e-billing app for Brothers Automobiles",
-  manifest: "/manifest.json",
+  description: "Garage e-billing app for INDIAN CAR CARE",
+  manifest: BRAND_ASSETS.manifest,
   appleWebApp: {
     capable: true,
     title: "BA Billing",
@@ -15,10 +16,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: BRAND_ASSETS.icon192, sizes: "192x192", type: "image/png" },
+      { url: BRAND_ASSETS.icon512, sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: BRAND_ASSETS.appleIcon, sizes: "180x180", type: "image/png" }],
   },
   formatDetection: {
     telephone: false,

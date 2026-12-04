@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   BillFormData,
@@ -18,11 +18,16 @@ import {
   getPartTaxable,
   getTaxableUnitFromMrp,
   getServiceTaxable,
+  usesLegacyPayableAmount,
 } from "@/lib/calculations";
 import { INSURANCE_COMPANIES } from "@/lib/insuranceCompanies";
 import { SERVICE_TYPES } from "@/lib/serviceTypes";
 import { normalizeGstin, validateOptionalGstin } from "@/utils/validateGstin";
 import { DecimalInput } from "@/components/DecimalInput";
+import { NavigationLink } from "@/components/NavigationLink";
+import { PdfDownloadLink } from "@/components/PdfDownloadLink";
+import { BusyContent } from "@/components/BusyContent";
+import { LoadingOverlay } from "@/components/LoadingOverlay";
 
 function newPart(serialNo: number, gstRate: number): PartRow {
   return {
@@ -103,6 +108,7 @@ function serviceDescriptionValue(value: string) {
 function PartsTable({
   parts,
   docType,
+  pricingMode,
   onChange,
   onMrpChange,
   onAdd,
@@ -110,12 +116,14 @@ function PartsTable({
 }: {
   parts: PartRow[];
   docType: DocumentType;
+  pricingMode?: string;
   onChange: (idx: number, field: keyof PartRow, val: string | number) => void;
   onMrpChange: (idx: number, mrpTotal: number) => void;
   onAdd: () => void;
   onRemove: (idx: number) => void;
 }) {
   const isEstimate = docType === "ESTIMATE";
+  const showPayable = usesLegacyPayableAmount(docType, pricingMode);
   return (
     <div>
       <div className="overflow-x-auto rounded-lg border border-slate-200">
@@ -129,7 +137,7 @@ function PartsTable({
               <th className="px-2 py-2 text-center min-w-[70px]">GST %</th>
               <th className="px-2 py-2 text-center min-w-[60px]">Qty</th>
               <th className="px-2 py-2 text-right min-w-[90px]">Unit Price</th>
-              {isEstimate && (
+              {showPayable && (
                 <th className="px-2 py-2 text-right min-w-[90px]">Payable Amt</th>
               )}
               <th className="px-2 py-2 text-right min-w-[90px]">Taxable</th>
@@ -139,7 +147,7 @@ function PartsTable({
           </thead>
           <tbody>
             {parts.map((p, i) => {
-              const taxable = getPartTaxable(p, docType);
+              const taxable = getPartTaxable(p, docType, pricingMode);
               const rowTotal = taxable * (1 + p.gstRate / 100);
               return (
                 <tr key={i} className="border-t border-[#d7eeee] hover:bg-[#fff2c4]/60">
@@ -157,12 +165,12 @@ function PartsTable({
                     <input className={numInp} type="number" value={p.gstRate} onChange={(e) => onChange(i, "gstRate", parseFloat(e.target.value) || 0)} min={0} max={100} />
                   </td>
                   <td className="px-1 py-1">
-                    <input className={numInp} type="number" value={p.quantity} onChange={(e) => onChange(i, "quantity", parseFloat(e.target.value) || 1)} min={0.01} step="0.01" />
+                    <input className={numInp} type="number" value={p.quantity} onChange={(e) => onChange(i, "quantity", parseFloat(e.target.value) || 1)} min={1} step={1} />
                   </td>
                   <td className="px-1 py-1">
                     <DecimalInput className={numInp} value={p.unitPrice} onValueChange={(v) => { onChange(i, "unitPrice", v); if (isEstimate) onChange(i, "payableAmount", v); }} />
                   </td>
-                  {isEstimate && (
+                  {showPayable && (
                     <td className="px-1 py-1">
                       <input className={numInp} type="number" value={p.payableAmount} onChange={(e) => onChange(i, "payableAmount", parseFloat(e.target.value) || 0)} min={0} step="0.01" />
                     </td>
@@ -178,7 +186,7 @@ function PartsTable({
               );
             })}
             {parts.length === 0 && (
-              <tr><td colSpan={isEstimate ? 11 : 10} className="py-4 text-center text-slate-400 italic">No parts added yet</td></tr>
+              <tr><td colSpan={showPayable ? 11 : 10} className="py-4 text-center text-slate-400 italic">No parts added yet</td></tr>
             )}
           </tbody>
         </table>
@@ -194,6 +202,7 @@ function ServicesTable({
   services,
   partsCount,
   docType,
+  pricingMode,
   onChange,
   onAdd,
   onRemove,
@@ -201,11 +210,13 @@ function ServicesTable({
   services: ServiceRow[];
   partsCount: number;
   docType: DocumentType;
+  pricingMode?: string;
   onChange: (idx: number, field: keyof ServiceRow, val: string | number) => void;
   onAdd: () => void;
   onRemove: (idx: number) => void;
 }) {
   const isEstimate = docType === "ESTIMATE";
+  const showPayable = usesLegacyPayableAmount(docType, pricingMode);
   return (
     <div>
       <div className="overflow-x-auto rounded-lg border border-slate-200">
@@ -219,7 +230,7 @@ function ServicesTable({
               <th className="px-2 py-2 text-center min-w-[70px]">GST %</th>
               <th className="px-2 py-2 text-center min-w-[60px]">Qty</th>
               <th className="px-2 py-2 text-right min-w-[90px]">Unit Price</th>
-              {isEstimate && (
+              {showPayable && (
                 <th className="px-2 py-2 text-right min-w-[90px]">Payable Amt</th>
               )}
               <th className="px-2 py-2 text-right min-w-[90px]">Taxable</th>
@@ -229,7 +240,7 @@ function ServicesTable({
           </thead>
           <tbody>
             {services.map((sv, i) => {
-              const taxable = getServiceTaxable(sv, docType);
+              const taxable = getServiceTaxable(sv, docType, pricingMode);
               const rowTotal = taxable * (1 + sv.gstRate / 100);
               return (
                 <tr key={i} className="border-t border-[#d7eeee] hover:bg-[#fff2c4]/60">
@@ -247,12 +258,12 @@ function ServicesTable({
                     <input className={numInp} type="number" value={sv.gstRate} onChange={(e) => onChange(i, "gstRate", parseFloat(e.target.value) || 0)} min={0} max={100} />
                   </td>
                   <td className="px-1 py-1">
-                    <input className={numInp} type="number" value={sv.quantity} onChange={(e) => onChange(i, "quantity", parseFloat(e.target.value) || 1)} min={0.01} step="0.01" />
+                    <input className={numInp} type="number" value={sv.quantity} onChange={(e) => onChange(i, "quantity", parseFloat(e.target.value) || 1)} min={1} step={1} />
                   </td>
                   <td className="px-1 py-1">
                     <DecimalInput className={numInp} value={sv.unitPrice} onValueChange={(v) => { onChange(i, "unitPrice", v); if (isEstimate) onChange(i, "payableAmount", v); }} />
                   </td>
-                  {isEstimate && (
+                  {showPayable && (
                     <td className="px-1 py-1">
                       <input className={numInp} type="number" value={sv.payableAmount} onChange={(e) => onChange(i, "payableAmount", parseFloat(e.target.value) || 0)} min={0} step="0.01" />
                     </td>
@@ -266,7 +277,7 @@ function ServicesTable({
               );
             })}
             {services.length === 0 && (
-              <tr><td colSpan={isEstimate ? 11 : 10} className="py-4 text-center text-slate-400 italic">No services added yet</td></tr>
+              <tr><td colSpan={showPayable ? 11 : 10} className="py-4 text-center text-slate-400 italic">No services added yet</td></tr>
             )}
           </tbody>
         </table>
@@ -280,9 +291,9 @@ function ServicesTable({
 
 function TotalsSummary({ form }: { form: BillFormData }) {
   const docType = form.documentType;
-  const partsTotals = calcPartsTotals(form.parts, docType);
-  const svcTotals = calcServicesTotals(form.services, docType);
-  const grand = calcGrandTotals(form.parts, form.services, docType, form.gstRate);
+  const partsTotals = calcPartsTotals(form.parts, docType, form.pricingMode);
+  const svcTotals = calcServicesTotals(form.services, docType, form.pricingMode);
+  const grand = calcGrandTotals(form.parts, form.services, docType, form.gstRate, form.pricingMode);
 
   const rows = [
     { label: "Parts Taxable", val: fmt(partsTotals.taxable) },
@@ -319,6 +330,8 @@ export function EditBillForm({
   const router = useRouter();
   const [form, setForm] = useState<BillFormData>(initialData);
   const [loading, setLoading] = useState(false);
+  const [isNavigating, startNavigation] = useTransition();
+  const busy = loading || isNavigating;
   const [error, setError] = useState("");
 
   const set = (field: keyof BillFormData, val: unknown) =>
@@ -359,6 +372,7 @@ export function EditBillForm({
     setForm((f) => ({ ...f, gstRate: rate, parts: f.parts.map((p) => ({ ...p, gstRate: rate })), services: f.services.map((s) => ({ ...s, gstRate: rate })) }));
 
   const handleSubmit = async () => {
+    if (busy) return;
     if (!form.customerName.trim() || !form.vehicleNo.trim() || !form.vehicleName.trim()) {
       setError("Customer Name, Vehicle No, and Vehicle Name are required.");
       return;
@@ -379,9 +393,10 @@ export function EditBillForm({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to save");
-      router.push(`/bills/${billId}`);
+      startNavigation(() => router.push(`/bills/${billId}`));
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Unknown error");
+    } finally {
       setLoading(false);
     }
   };
@@ -391,7 +406,8 @@ export function EditBillForm({
   const companyGstinTouched = form.companyGstin.trim().length > 0;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6" aria-busy={busy}>
+      <LoadingOverlay active={busy} title="Saving bill changes" />
       <div className="lg:col-span-3 space-y-6">
         {/* Document Information */}
         <div className="rounded-lg border border-[#87d8d8] bg-[#fffaf0] p-5 shadow-sm">
@@ -417,7 +433,7 @@ export function EditBillForm({
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <Field label="Vehicle No" required>
-              <input className={inp} value={form.vehicleNo} onChange={(e) => set("vehicleNo", e.target.value)} />
+              <input className={inp} value={form.vehicleNo} onChange={(e) => set("vehicleNo", e.target.value.toUpperCase())} autoCapitalize="characters" spellCheck={false} />
             </Field>
             <Field label="Advisor Name">
               <input className={inp} value={form.advisorName} onChange={(e) => set("advisorName", e.target.value)} />
@@ -580,19 +596,22 @@ export function EditBillForm({
                 placeholder="22AAAAA0000A1Z5"
               />
             </Field>
+            <Field label="Claim No">
+              <input className={inp} type="text" aria-label="Claim No" value={form.claimNo || ""} onChange={(e) => set("claimNo", e.target.value)} placeholder="Claim number" />
+            </Field>
           </div>
         </div>
 
         {/* Parts */}
         <div className="rounded-lg border border-[#87d8d8] bg-[#fffaf0] p-5 shadow-sm">
           <SectionTitle>Parts / Spare Parts</SectionTitle>
-          <PartsTable parts={form.parts} docType={form.documentType} onChange={updatePart} onMrpChange={updatePartMrp} onAdd={addPart} onRemove={removePart} />
+          <PartsTable parts={form.parts} docType={form.documentType} pricingMode={form.pricingMode} onChange={updatePart} onMrpChange={updatePartMrp} onAdd={addPart} onRemove={removePart} />
         </div>
 
         {/* Services */}
         <div className="rounded-lg border border-[#87d8d8] bg-[#fffaf0] p-5 shadow-sm">
           <SectionTitle>Labour / Services</SectionTitle>
-          <ServicesTable services={form.services} partsCount={form.parts.length} docType={form.documentType} onChange={updateService} onAdd={addService} onRemove={removeService} />
+          <ServicesTable services={form.services} partsCount={form.parts.length} docType={form.documentType} pricingMode={form.pricingMode} onChange={updateService} onAdd={addService} onRemove={removeService} />
         </div>
 
         {error && (
@@ -600,15 +619,15 @@ export function EditBillForm({
         )}
 
         <div className="flex gap-3">
-          <button onClick={handleSubmit} disabled={loading} className="rounded-lg bg-[#082342] px-8 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#0f9fa6] disabled:bg-[#e9dec5]">
-            {loading ? "Saving..." : `Update ${DOC_LABELS[form.documentType]}`}
+          <button onClick={handleSubmit} disabled={busy} aria-busy={busy} className="relative rounded-lg bg-[#082342] px-8 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#0f9fa6] disabled:bg-[#e9dec5]">
+            <BusyContent pending={busy} label="Saving bill changes">Update {DOC_LABELS[form.documentType]}</BusyContent>
           </button>
-          <a href={`/api/bills/${billId}/pdf`} target="_blank" className="rounded-lg bg-[#0f9fa6] px-6 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#087d86]">
+          <PdfDownloadLink href={`/api/bills/${billId}/pdf`} className="rounded-lg bg-[#0f9fa6] px-6 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#087d86]">
             Download PDF
-          </a>
-          <button onClick={() => router.push(`/bills/${billId}`)} className="rounded-lg bg-slate-100 px-6 py-2.5 text-sm font-extrabold text-slate-700 transition hover:bg-slate-200">
+          </PdfDownloadLink>
+          <NavigationLink href={`/bills/${billId}`} className="rounded-lg bg-slate-100 px-6 py-2.5 text-sm font-extrabold text-slate-700 transition hover:bg-slate-200">
             Cancel
-          </button>
+          </NavigationLink>
         </div>
       </div>
 
@@ -619,7 +638,7 @@ export function EditBillForm({
           <p className="mb-1 font-black">Tips</p>
             <ul className="space-y-1 list-disc list-inside">
               <li>Change GST globally to update all rows</li>
-              <li>For Estimates, set Payable Amount separately</li>
+              {usesLegacyPayableAmount(form.documentType, form.pricingMode) && <li>For Estimates, set Payable Amount separately</li>}
             </ul>
           </div>
         </div>

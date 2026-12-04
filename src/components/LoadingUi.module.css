@@ -1,0 +1,105 @@
+.screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.panel {
+  min-height: calc(100vh - 9rem);
+  min-height: calc(100dvh - 9rem);
+  animation: reveal 0.01s linear 0.3s both;
+}
+
+.logoOrbitLoader {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 135px;
+  height: 135px;
+  flex-shrink: 0;
+}
+
+.ringTrack {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 4px solid rgba(15, 159, 166, 0.16);
+  border-radius: 50%;
+}
+
+.ringArc {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 4px solid transparent;
+  border-top-color: #0f9fa6;
+  border-right-color: #f7c948;
+  border-bottom-color: #f47d61;
+  border-radius: 50%;
+  will-change: transform;
+  animation: spin 1.2s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+}
+
+.innerGlow {
+  position: absolute;
+  inset: 15px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 0 24px rgba(15, 159, 166, 0.12),
+    0 8px 22px rgba(15, 159, 166, 0.1);
+}
+
+.loaderLogo {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+  border-radius: 50%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(8, 35, 66, 0.16));
+  animation: logoPulse 1.2s ease-in-out infinite;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 250, 240, 0.95);
+  cursor: progress;
+}
+
+@keyframes reveal {
+  from { opacity: 0; visibility: hidden; }
+  to { opacity: 1; visibility: visible; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes logoPulse {
+  0%, 100% { transform: scale(0.94); opacity: 0.86; }
+  50% { transform: scale(1.07); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ringArc, .loaderLogo { animation: none; }
+}
+
+@media print {
+  .overlay { display: none; }
+}

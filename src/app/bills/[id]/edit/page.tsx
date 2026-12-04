@@ -29,6 +29,7 @@ export default async function EditBillPage({
     vehicleNo: bill.vehicleNo,
     advisorName: bill.advisorName ?? "",
     serviceType: bill.serviceType ?? "",
+    pricingMode: bill.pricingMode,
     garageName: bill.garageName,
     garageAddress: bill.garageAddress,
     garageGstin: bill.garageGstin,
@@ -50,6 +51,7 @@ export default async function EditBillPage({
     companyState: bill.companyState ?? "",
     companyPincode: bill.companyPincode ?? "",
     companyGstin: bill.companyGstin ?? "",
+    claimNo: bill.claimNo ?? "",
     gstRate: bill.gstRate,
     parts: bill.parts.map((p) => ({
       id: p.id,

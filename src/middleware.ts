@@ -10,7 +10,7 @@ function isPublicAsset(pathname: string) {
     pathname === "/favicon.ico" ||
     pathname === "/BA-logo.png" ||
     pathname === "/BA-logo2.png" ||
-    pathname === "/loginProfile.jpeg" ||
+    pathname === "/loginProfile.png" ||
     /\.[a-zA-Z0-9]+$/.test(pathname)
   );
 }

@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test": "node --test src/utils/validateGstin.test.ts src/lib/billList.test.ts src/lib/calculations.test.ts src/lib/billRoutes.test.cjs src/lib/pdf/billPdfFilename.test.ts src/lib/pdf/pdfDownload.test.ts src/lib/pdf/billPdfLayout.test.cjs",
     "test:gstin": "node --test src/utils/validateGstin.test.ts",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
@@ -17,6 +18,7 @@
   "dependencies": {
     "@prisma/client": "^5.22.0",
     "@react-pdf/renderer": "^4.3.2",
+    "lucide-react": "^1.87.0",
     "next": "^15.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

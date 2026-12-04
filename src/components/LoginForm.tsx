@@ -1,7 +1,10 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { BusyContent } from "@/components/BusyContent";
+import { LoadingOverlay } from "@/components/LoadingOverlay";
+import { BRAND_ASSETS } from "@/lib/brandAssets";
 
 export function LoginForm() {
   const router = useRouter();
@@ -9,11 +12,14 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isNavigating, startNavigation] = useTransition();
+  const busy = isSubmitting || isNavigating;
   const [error, setError] = useState("");
   const [profileMissing, setProfileMissing] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) return;
     setError("");
     setIsSubmitting(true);
 
@@ -31,8 +37,10 @@ export function LoginForm() {
       }
 
       const nextPath = new URLSearchParams(window.location.search).get("next");
-      router.replace(nextPath?.startsWith("/") ? nextPath : "/");
-      router.refresh();
+      startNavigation(() => {
+        router.replace(nextPath?.startsWith("/") ? nextPath : "/");
+        router.refresh();
+      });
     } catch {
       setError("Unable to connect. Please try again.");
     } finally {
@@ -42,6 +50,7 @@ export function LoginForm() {
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-[#fff8ea]">
+      <LoadingOverlay active={busy} title="Logging in" />
       <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-8">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(15,159,166,0.22),transparent_30rem),radial-gradient(circle_at_bottom_right,rgba(244,125,97,0.18),transparent_28rem)]" />
         <div className="absolute left-0 top-0 h-40 w-40 rounded-br-[80px] bg-[#0f9fa6]/20" />
@@ -56,9 +65,9 @@ export function LoginForm() {
                   {!profileMissing ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src="/loginProfile.jpeg"
-                      alt="Syed Irfan"
-                      className="h-full w-full rounded-full object-cover"
+                      src={BRAND_ASSETS.loginProfile}
+                      alt="INDIAN CAR CARE"
+                      className="h-full w-full rounded-full object-contain"
                       onError={() => setProfileMissing(true)}
                     />
                   ) : (
@@ -76,13 +85,13 @@ export function LoginForm() {
                     Login to
                   </p>
                   <h2 className="mt-2 font-serif text-[34px] font-bold leading-none tracking-wide text-[#082342] sm:text-[38px]">
-                    Brothers Automobiles
+                    INDIAN CAR CARE
                   </h2>
                   <div className="mx-auto mt-4 h-1 w-24 rounded-full bg-gradient-to-r from-[#0f9fa6] via-[#f7c948] to-[#f47d61]" />
                 </div>
               </div>
 
-              <form className="mt-9 space-y-5" onSubmit={handleSubmit}>
+              <form className="mt-9 space-y-5" onSubmit={handleSubmit} aria-busy={busy}>
                 <div>
                   <label className="mb-2 block text-sm font-black text-[#082342]">
                     Username or Email
@@ -129,10 +138,11 @@ export function LoginForm() {
 
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="h-14 w-full rounded-2xl bg-[#082342] px-5 py-3 text-base font-black text-white shadow-[0_14px_30px_rgba(8,35,66,0.24)] transition hover:bg-[#0f9fa6] disabled:cursor-not-allowed disabled:opacity-70"
+                  disabled={busy}
+                  aria-busy={busy}
+                  className="relative h-14 w-full rounded-2xl bg-[#082342] px-5 py-3 text-base font-black text-white shadow-[0_14px_30px_rgba(8,35,66,0.24)] transition hover:bg-[#0f9fa6] disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                  {isSubmitting ? "Checking..." : "Login Securely"}
+                  <BusyContent pending={busy} label="Logging in">Login Securely</BusyContent>
                 </button>
               </form>
             </div>

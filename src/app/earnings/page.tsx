@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { NavigationLink as Link } from "@/components/NavigationLink";
+import { NavigationForm, NavigationSubmitButton } from "@/components/NavigationForm";
 import { prisma } from "@/lib/prisma";
 import { calcGrandTotals } from "@/lib/calculations";
 
@@ -573,7 +574,7 @@ export default async function EarningsPage({
 
       <section className="rounded-lg border border-[#87d8d8] bg-[#fffaf0] p-4 shadow-sm">
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-5">
-          <form action="/earnings" className="space-y-2">
+          <NavigationForm action="/earnings" className="space-y-2">
             <input type="hidden" name="range" value="day" />
             <label className="block text-xs font-black uppercase tracking-wide text-[#35526f]">
               Per Day
@@ -585,13 +586,13 @@ export default async function EarningsPage({
                 defaultValue={range.date}
                 className="min-w-0 flex-1 rounded-lg border border-[#87d8d8] bg-white px-3 py-2 text-sm font-semibold text-[#082342]"
               />
-              <button className="rounded-lg bg-[#0f9fa6] px-3 py-2 text-sm font-black text-white hover:bg-[#087d86]">
+              <NavigationSubmitButton className="rounded-lg bg-[#0f9fa6] px-3 py-2 text-sm font-black text-white hover:bg-[#087d86]">
                 View
-              </button>
+              </NavigationSubmitButton>
             </div>
-          </form>
+          </NavigationForm>
 
-          <form action="/earnings" className="space-y-2">
+          <NavigationForm action="/earnings" className="space-y-2">
             <input type="hidden" name="range" value="week" />
             <label className="block text-xs font-black uppercase tracking-wide text-[#35526f]">
               Per Week
@@ -603,13 +604,13 @@ export default async function EarningsPage({
                 defaultValue={range.date}
                 className="min-w-0 flex-1 rounded-lg border border-[#87d8d8] bg-white px-3 py-2 text-sm font-semibold text-[#082342]"
               />
-              <button className="rounded-lg bg-[#0f9fa6] px-3 py-2 text-sm font-black text-white hover:bg-[#087d86]">
+              <NavigationSubmitButton className="rounded-lg bg-[#0f9fa6] px-3 py-2 text-sm font-black text-white hover:bg-[#087d86]">
                 View
-              </button>
+              </NavigationSubmitButton>
             </div>
-          </form>
+          </NavigationForm>
 
-          <form action="/earnings" className="space-y-2">
+          <NavigationForm action="/earnings" className="space-y-2">
             <input type="hidden" name="range" value="month" />
             <label className="block text-xs font-black uppercase tracking-wide text-[#35526f]">
               Month
@@ -621,13 +622,13 @@ export default async function EarningsPage({
                 defaultValue={range.month}
                 className="min-w-0 flex-1 rounded-lg border border-[#87d8d8] bg-white px-3 py-2 text-sm font-semibold text-[#082342]"
               />
-              <button className="rounded-lg bg-[#0f9fa6] px-3 py-2 text-sm font-black text-white hover:bg-[#087d86]">
+              <NavigationSubmitButton className="rounded-lg bg-[#0f9fa6] px-3 py-2 text-sm font-black text-white hover:bg-[#087d86]">
                 View
-              </button>
+              </NavigationSubmitButton>
             </div>
-          </form>
+          </NavigationForm>
 
-          <form action="/earnings" className="space-y-2">
+          <NavigationForm action="/earnings" className="space-y-2">
             <input type="hidden" name="range" value="year" />
             <label className="block text-xs font-black uppercase tracking-wide text-[#35526f]">
               Year
@@ -641,13 +642,13 @@ export default async function EarningsPage({
                 defaultValue={range.year}
                 className="min-w-0 flex-1 rounded-lg border border-[#87d8d8] bg-white px-3 py-2 text-sm font-semibold text-[#082342]"
               />
-              <button className="rounded-lg bg-[#0f9fa6] px-3 py-2 text-sm font-black text-white hover:bg-[#087d86]">
+              <NavigationSubmitButton className="rounded-lg bg-[#0f9fa6] px-3 py-2 text-sm font-black text-white hover:bg-[#087d86]">
                 View
-              </button>
+              </NavigationSubmitButton>
             </div>
-          </form>
+          </NavigationForm>
 
-          <form action="/earnings" className="space-y-2">
+          <NavigationForm action="/earnings" className="space-y-2">
             <input type="hidden" name="range" value="custom" />
             <label className="block text-xs font-black uppercase tracking-wide text-[#35526f]">
               Custom Date
@@ -666,10 +667,10 @@ export default async function EarningsPage({
                 className="min-w-0 rounded-lg border border-[#87d8d8] bg-white px-3 py-2 text-sm font-semibold text-[#082342]"
               />
             </div>
-            <button className="w-full rounded-lg bg-[#0f9fa6] px-3 py-2 text-sm font-black text-white hover:bg-[#087d86]">
+            <NavigationSubmitButton className="w-full rounded-lg bg-[#0f9fa6] px-3 py-2 text-sm font-black text-white hover:bg-[#087d86]">
               View Custom
-            </button>
-          </form>
+            </NavigationSubmitButton>
+          </NavigationForm>
         </div>
       </section>
 

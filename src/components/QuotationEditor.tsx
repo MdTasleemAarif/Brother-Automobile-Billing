@@ -2,6 +2,9 @@
 
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
+import { BusyContent } from "@/components/BusyContent";
+import { LoadingOverlay } from "@/components/LoadingOverlay";
+import { BRAND_ASSETS } from "@/lib/brandAssets";
 
 declare global {
   interface Window {
@@ -51,24 +54,26 @@ export function QuotationEditor() {
   const printAreaRef = useRef<HTMLDivElement>(null);
   const savedRangeRef = useRef<Range | null>(null);
 
-  const [logoData, setLogoData] = useState("/BA-logo.png");
-  const [companyName, setCompanyName] = useState("BROTHERS AUTOMOBILES");
+  const [logoData, setLogoData] = useState<string>(BRAND_ASSETS.logo);
+  const [companyName, setCompanyName] = useState("INDIAN CAR CARE");
   const [companyFont, setCompanyFont] = useState("'Montserrat', sans-serif");
   const [tagline, setTagline] = useState(
     "Exclusive Body & Paint Multi Brand Cars Service Center"
   );
   const [taglineFont, setTaglineFont] = useState("'Poppins', sans-serif");
-  const [gstin, setGstin] = useState("37BPKPS3819B1ZR");
+  const [gstin, setGstin] = useState("37BXRPS3286D1ZV");
   const [ownerName, setOwnerName] = useState("A. Sanaulla");
   const [phone1, setPhone1] = useState("+91-9666650584");
   const [phone2, setPhone2] = useState("");
-  const [email, setEmail] = useState("brothersautomobilesvsp@gmail.com");
+  const [email, setEmail] = useState("indiancarcarevsp@gmail.com");
   const [companyAddress, setCompanyAddress] = useState(
-    "#6-60-9/6/1, Chinagantyada, Opp. R.K. Hospital, Gajuwaka, Visakhapatnam, Andhra Pradesh."
+    "D.NO.32-6-1/12D, MAIN ROAD NHI -16, NATHAYYAPALEM, SHEELA NAGAR, VISAKHAPATNAM - 530012."
   );
   const [refNo, setRefNo] = useState("REF-001");
   const [quoteDate, setQuoteDate] = useState("");
   const [signatureName, setSignatureName] = useState("Authorized Signatory");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
 
   useEffect(() => {
     setQuoteDate(new Date().toISOString().split("T")[0]);
@@ -320,6 +325,7 @@ export function QuotationEditor() {
   };
 
   const downloadPDF = async () => {
+    if (exporting) return;
     const element = printAreaRef.current;
     if (!element) return;
 
@@ -328,10 +334,11 @@ export function QuotationEditor() {
       return;
     }
 
-    await document.fonts?.ready;
-    element.classList.add("exporting");
-
+    setExporting(true);
+    setExportError("");
     try {
+      await document.fonts?.ready;
+      element.classList.add("exporting");
       const fileName = `${refNo || "garage-quotation"}.pdf`;
       await window
         .html2pdf()
@@ -344,8 +351,11 @@ export function QuotationEditor() {
         })
         .from(element)
         .save();
+    } catch {
+      setExportError("Unable to download PDF. Please try again.");
     } finally {
       element.classList.remove("exporting");
+      setExporting(false);
     }
   };
 
@@ -355,17 +365,19 @@ export function QuotationEditor() {
         src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"
         strategy="afterInteractive"
       />
+      <LoadingOverlay active={exporting} title="Preparing quotation PDF" />
 
       <div className="quotation-app">
         <aside className="quotation-sidebar">
           <h2>Garage Quotation</h2>
 
-          <button className="q-btn q-btn-primary" onClick={downloadPDF}>
-            Download PDF
+          <button className="q-btn q-btn-primary relative" onClick={downloadPDF} disabled={exporting} aria-busy={exporting}>
+            <BusyContent pending={exporting} label="Preparing quotation PDF">Download PDF</BusyContent>
           </button>
-          <button className="q-btn q-btn-green" onClick={() => window.print()}>
+          <button className="q-btn q-btn-green" onClick={() => window.print()} disabled={exporting}>
             Print
           </button>
+          {exportError && <p role="alert" className="text-sm font-semibold text-red-700">{exportError}</p>}
 
           <div className="q-section">
             <h3>Company Details</h3>
