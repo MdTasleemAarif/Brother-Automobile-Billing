@@ -538,7 +538,7 @@ function InfoBlock({
           <Text>GSTIN: {bill.garageGstin}</Text>
           <Text>
             Contact: {bill.garageContact}
-            {bill.garageAltContact ? ` / ${bill.garageAltContact}` : ""}
+            {!updatedVehicleDetails && bill.garageAltContact ? ` / ${bill.garageAltContact}` : ""}
           </Text>
           <Text>Email: {bill.garageEmail}</Text>
         </View>
@@ -637,16 +637,16 @@ function InfoBlock({
             <Text style={s.bold}>Customer : </Text>
             {bill.customerName}
           </Text>
-          <Text>
-            <Text style={s.bold}>{updatedVehicleDetails ? "Vehicle Model: " : "Vehicle: "}</Text>
-            {bill.vehicleName}
-          </Text>
           {updatedVehicleDetails && (
             <Text>
               <Text style={s.bold}>Vehicle No: </Text>
               <Text style={s.vehicleNoDetailText}>{bill.vehicleNo}</Text>
             </Text>
           )}
+          <Text>
+            <Text style={s.bold}>{updatedVehicleDetails ? "Vehicle Model: " : "Vehicle: "}</Text>
+            {bill.vehicleName}
+          </Text>
           {bill.kilometer != null && (
             <Text>
               <Text style={s.bold}>Kilometer: </Text>

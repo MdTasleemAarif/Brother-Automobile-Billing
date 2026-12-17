@@ -89,7 +89,7 @@ describe("PDF customer and document details", () => {
       }
       assert.match(text(advisorRow), /Advisor Name: IrfanService Type: Body Shop/);
       assert.doesNotMatch(text(advisorRow), /Vehicle No:/);
-      const labels = ["Customer :", "Vehicle Model:", "Vehicle No:", "Kilometer:", "Color :", "Fuel:", "PH:", "Email:"];
+      const labels = ["Customer :", "Vehicle No:", "Vehicle Model:", "Kilometer:", "Color :", "Fuel:", "PH:", "Email:"];
       const details = text(customerDetails);
       let previous = -1;
       for (const label of labels) {
@@ -98,7 +98,7 @@ describe("PDF customer and document details", () => {
         previous = position;
       }
       assert.equal(text(info).split("Vehicle No:").length - 1, 1);
-      assert.match(details, /Vehicle Model: HeroVehicle No: AP31FF9656/);
+      assert.match(details, /Vehicle No: AP31FF9656Vehicle Model: Hero/);
       const vehicleNumber = customerDetails.props.children.find(child => text(child).startsWith("Vehicle No:"));
       assert.equal(vehicleNumber.props.children[1].props.style.fontSize, 9.4);
       assert.equal(vehicleNumber.props.children[1].props.style.fontFamily, "Times-Bold");
@@ -112,6 +112,24 @@ describe("PDF customer and document details", () => {
     assert.match(text(advisorRow), /Vehicle No: AP31FF9656Advisor Name: IrfanService Type: Body Shop/);
     assert.match(text(customerDetails), /Vehicle: Hero/);
     assert.doesNotMatch(text(customerDetails), /Vehicle Model:|Vehicle No:/);
+  });
+});
+
+describe("PDF garage contact", () => {
+  for (const documentType of ["ESTIMATE", "PROFORMA", "TAX_INVOICE"]) {
+    it(`shows only the saved primary contact on current-format ${documentType} PDFs`, () => {
+      const bill = { ...fixture(documentType), garageContact: "9666572795", garageAltContact: "8374042537" };
+      const info = findPdfComponent(BillPdf({ bill }), "InfoBlock");
+      const garageDetails = text(info.props.children[0].props.children[0]);
+      assert.match(garageDetails, /Contact: 9666572795Email:/);
+      assert.doesNotMatch(garageDetails, /8374042537| \/ /);
+    });
+  }
+
+  it("preserves both saved contact numbers on legacy filed bills", () => {
+    const bill = { ...fixture("ESTIMATE", "LEGACY_PAYABLE"), garageContact: "8688401177", garageAltContact: "8374042537" };
+    const info = findPdfComponent(BillPdf({ bill }), "InfoBlock");
+    assert.match(text(info.props.children[0].props.children[0]), /Contact: 8688401177 \/ 8374042537Email:/);
   });
 });
 
@@ -191,7 +209,8 @@ describe("Replacement branding assets", () => {
       assert.equal(buffer.readUInt32BE(20), size);
     }
     const manifest = JSON.parse(fs.readFileSync(fileFor(BRAND_ASSETS.manifest), "utf8"));
-    assert.equal(manifest.name, "BA Billing");
+    assert.equal(manifest.name, "Indian Car Care");
+    assert.equal(manifest.short_name, "Indian Car Care");
     assert.deepEqual(manifest.icons.map(icon => icon.src), [BRAND_ASSETS.icon192, BRAND_ASSETS.icon512]);
   });
 });

@@ -32,8 +32,8 @@ const DEFAULT_GARAGE = {
   garageAddress:
     "D.NO.32-6-1/12D, MAIN ROAD NHI -16, NATHAYYAPALEM, SHEELA NAGAR, VISAKHAPATNAM - 530012.",
   garageGstin: "37BXRPS3286D1ZV",
-  garageContact: "8688401177",
-  garageAltContact: "8374042537",
+  garageContact: "9666572795",
+  garageAltContact: "",
   garageEmail: "indiancarcarevsp@gmail.com",
 };
 

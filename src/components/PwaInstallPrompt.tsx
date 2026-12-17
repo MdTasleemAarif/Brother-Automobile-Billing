@@ -74,7 +74,7 @@ export function PwaInstallPrompt() {
         className="h-11 w-11 rounded-xl border border-[#87d8d8] bg-white object-cover"
       />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-black text-[#082342]">BA Billing</p>
+        <p className="break-words text-sm font-black leading-snug text-[#082342]">Indian Car Care</p>
         <p className="text-xs font-semibold text-slate-600">Install app</p>
       </div>
       <button

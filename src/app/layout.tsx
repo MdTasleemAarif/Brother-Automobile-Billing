@@ -5,13 +5,13 @@ import { BRAND_ASSETS } from "@/lib/brandAssets";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "BA Billing | INDIAN CAR CARE",
-  applicationName: "BA Billing",
+  title: "Indian Car Care",
+  applicationName: "Indian Car Care",
   description: "Garage e-billing app for INDIAN CAR CARE",
   manifest: BRAND_ASSETS.manifest,
   appleWebApp: {
     capable: true,
-    title: "BA Billing",
+    title: "Indian Car Care",
     statusBarStyle: "default",
   },
   icons: {
